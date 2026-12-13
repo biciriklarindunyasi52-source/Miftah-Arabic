@@ -4,9 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags:
+      - 'v*'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -23,10 +25,17 @@ jobs:
       - name: EXE derle
         run: go build -ldflags="-H windowsgui" -o Miftah.exe Miftah_v1_1.go
 
-      - name: Uygulama paketini oluştur
+      - name: ZIP paketi oluştur
+        run: Compress-Archive -Path Miftah.exe,dersler.json -DestinationPath Miftah-Windows.zip
+
+      - name: Paketi yükle
         uses: actions/upload-artifact@v4
         with:
           name: Miftah-Windows
-          path: |
-            Miftah.exe
-            dersler.json
+          path: Miftah-Windows.zip
+
+      - name: Sürümü yayınla
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create ${{ github.ref_name }} Miftah-Windows.zip --generate-notes
